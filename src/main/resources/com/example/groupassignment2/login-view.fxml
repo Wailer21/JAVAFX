@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.example.groupassignment2.controller.LoginViewController"
+      spacing="16" maxWidth="430" styleClass="login-card">
+    <padding>
+        <Insets top="28" right="28" bottom="28" left="28"/>
+    </padding>
+    <Label text="Sign In" styleClass="login-card-title"/>
+    <Label text="Sign in with the username and password assigned by the system administrator." wrapText="true" styleClass="login-card-subtitle"/>
+    <VBox spacing="8">
+        <Label text="Username" styleClass="mini-heading"/>
+        <TextField fx:id="loginUsernameField" promptText="Enter account username" onAction="#handleLogin"/>
+    </VBox>
+    <VBox spacing="8">
+        <Label text="Password" styleClass="mini-heading"/>
+        <PasswordField fx:id="loginPasswordField" promptText="Enter account password" onAction="#handleLogin"/>
+    </VBox>
+    <Button text="Access Dashboard" onAction="#handleLogin" styleClass="primary-button login-submit-button"/>
+    <Label fx:id="loginHelpLabel" text="Enter your assigned account credentials to continue." wrapText="true" styleClass="mini-heading"/>
+</VBox>

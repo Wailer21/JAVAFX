@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Menu?>
+<?import javafx.scene.control.MenuBar?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.Pagination?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Text?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.example.groupassignment2.controller.MainController"
+      styleClass="root-pane">
+    <ScrollPane fitToWidth="true" fitToHeight="true" VBox.vgrow="ALWAYS" styleClass="window-scroll">
+        <content>
+            <StackPane>
+                <BorderPane fx:id="workspacePane" minWidth="960" prefWidth="1200">
+                    <top>
+                        <VBox>
+                            <MenuBar>
+                                <Menu text="File">
+                                    <MenuItem text="Refresh Data" onAction="#refreshData"/>
+                                    <MenuItem text="Export Snapshot" onAction="#exportSnapshot"/>
+                                    <MenuItem text="Exit" onAction="#handleExit"/>
+                                </Menu>
+                                <Menu text="Tools">
+                                    <MenuItem text="Run Lookup" onAction="#handleLookup"/>
+                                </Menu>
+                                <Menu text="Help">
+                                    <MenuItem text="About" onAction="#showAbout"/>
+                                </Menu>
+                            </MenuBar>
+
+                            <HBox spacing="12" alignment="CENTER_LEFT" styleClass="status-bar">
+                                <padding>
+                                    <Insets top="10" right="18" bottom="10" left="18"/>
+                                </padding>
+                                <Text fx:id="portalTitleText" text="Vehicle Identification System" styleClass="section-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <TextField fx:id="lookupField" promptText="Vehicle ID or registration" prefWidth="190"/>
+                                <Button text="Search" onAction="#handleLookup" styleClass="secondary-button"/>
+                                <Label fx:id="sessionUserLabel" text="No user logged in" styleClass="status-label"/>
+                                <Label fx:id="sessionRoleLabel" text="Locked" styleClass="status-label"/>
+                                <Button fx:id="refreshButton" text="Refresh" onAction="#refreshData" styleClass="primary-button"/>
+                                <Button fx:id="exportButton" text="Export" onAction="#exportSnapshot" styleClass="secondary-button"/>
+                                <Button fx:id="logoutButton" text="Logout" onAction="#handleLogout" styleClass="secondary-button"/>
+                            </HBox>
+                        </VBox>
+                    </top>
+
+                    <center>
+                        <StackPane fx:id="portalContentHost" styleClass="portal-shell"/>
+                    </center>
+
+                    <bottom>
+                        <HBox spacing="18" styleClass="status-bar" visible="false" managed="false">
+                            <padding>
+                                <Insets top="10" right="18" bottom="10" left="18"/>
+                            </padding>
+                            <Label fx:id="environmentStatusLabel" text="Environment: checking..." styleClass="status-label"/>
+                            <Label fx:id="accessScopeLabel" text="Access Scope: none" styleClass="status-label"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="activityStatusLabel" text="Awaiting authentication" styleClass="status-label"/>
+                        </HBox>
+                    </bottom>
+                </BorderPane>
+
+                <VBox visible="false" managed="false">
+                    <Label fx:id="currentModuleLabel" text="Locked"/>
+                    <Label fx:id="portalWorkspaceLabel" text="Locked"/>
+                    <Label fx:id="selectedRoleLabel" text="Administrator"/>
+                    <Label fx:id="selectedRoleDescriptionLabel" text="Administrator access"/>
+                    <Label fx:id="portalFocusTitleLabel" text="Portal Dashboard Locked"/>
+                    <Label fx:id="portalFocusDescriptionLabel" text="Log in to open the correct workspace for your role."/>
+                    <Label fx:id="portalBadgeLabel" text="Portal Locked"/>
+                    <Label fx:id="portalSubtitleLabel" text="Role-based vehicle records, ownership lookup, insurance tracking, and police verification."/>
+                    <Label fx:id="dbStatusLabel" text="No data source loaded"/>
+                    <Label fx:id="vehicleCountLabel" text="0"/>
+                    <Label fx:id="serviceCountLabel" text="0"/>
+                    <Label fx:id="ownerCountLabel" text="0"/>
+                    <Label fx:id="insuranceCountLabel" text="0"/>
+                    <Label fx:id="openCasesLabel" text="0"/>
+                    <Label fx:id="lookupResultLabel" text="Lookup ready"/>
+                    <TextArea fx:id="lookupResultArea"/>
+                    <Pagination fx:id="vehiclePagination"/>
+                    <ProgressBar fx:id="complianceProgressBar"/>
+                    <ProgressIndicator fx:id="complianceProgressIndicator"/>
+                    <VBox fx:id="activityFeedBox"/>
+                </VBox>
+
+                <BorderPane fx:id="loginPage" styleClass="login-page">
+                    <left>
+                        <VBox spacing="18" prefWidth="560" styleClass="login-brand-panel">
+                            <padding>
+                                <Insets top="42" right="42" bottom="42" left="42"/>
+                            </padding>
+                            <Label text="Vehicle Identification System" styleClass="login-brand-title"/>
+                            <Label text="Secure, role-based vehicle intelligence for administrators, workshops, customers, insurers, and police officers." wrapText="true" styleClass="login-brand-subtitle"/>
+                            <VBox spacing="12" styleClass="login-brand-card">
+                                <padding>
+                                    <Insets top="18" right="18" bottom="18" left="18"/>
+                                </padding>
+                                <Label text="Built with multiple portal views" styleClass="section-title"/>
+                                <Label text="Each role opens into its own FXML dashboard for clearer MVC separation and cleaner maintenance." wrapText="true"/>
+                            </VBox>
+                            <Region VBox.vgrow="ALWAYS"/>
+                            <Label text="Sign in with credentials created by the admin to open your assigned dashboard." styleClass="login-footer-text"/>
+                        </VBox>
+                    </left>
+                    <center>
+                        <StackPane fx:id="loginContentHost" styleClass="login-form-shell"/>
+                    </center>
+                </BorderPane>
+            </StackPane>
+        </content>
+    </ScrollPane>
+</VBox>

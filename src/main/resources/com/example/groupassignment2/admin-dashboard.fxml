@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.example.groupassignment2.controller.portal.AdminDashboardController"
+            styleClass="panel-card">
+    <left>
+        <VBox spacing="10" prefWidth="180" styleClass="module-side-pane">
+            <padding>
+                <Insets top="18" right="14" bottom="18" left="14"/>
+            </padding>
+            <Label text="Admin Navigation" styleClass="section-title"/>
+            <Button text="Users" styleClass="module-side-button"/>
+            <Button text="Permissions" styleClass="module-side-button"/>
+            <Button text="Logout" styleClass="module-side-button"/>
+        </VBox>
+    </left>
+    <center>
+        <VBox spacing="14" styleClass="module-main-pane">
+            <padding>
+                <Insets top="18" right="18" bottom="18" left="18"/>
+            </padding>
+            <Label text="System Admin Portal" styleClass="section-title"/>
+            <HBox spacing="10">
+                <Button text="Add Person" onAction="#handleAddUser" styleClass="primary-button"/>
+                <Button text="Edit User" onAction="#handleEditUser" styleClass="secondary-button"/>
+                <Button text="Delete" onAction="#handleDeleteUser" styleClass="secondary-button"/>
+                <Button text="Grant/Deny Access" onAction="#handleToggleAccess" styleClass="secondary-button"/>
+            </HBox>
+            <TableView fx:id="adminTable" prefHeight="540">
+                <columns>
+                    <TableColumn fx:id="adminAccessIdColumn" text="Access ID" prefWidth="80"/>
+                    <TableColumn fx:id="adminUserIdColumn" text="User ID" prefWidth="110"/>
+                    <TableColumn fx:id="adminRoleColumn" text="Role" prefWidth="100"/>
+                    <TableColumn fx:id="adminUserNameColumn" text="User Name" prefWidth="170"/>
+                    <TableColumn fx:id="adminUsernameColumn" text="Username" prefWidth="140"/>
+                    <TableColumn fx:id="adminOrganizationColumn" text="Organization" prefWidth="160"/>
+                    <TableColumn fx:id="adminAccessLevelColumn" text="Access Level" prefWidth="140"/>
+                    <TableColumn fx:id="adminStatusColumn" text="Status" prefWidth="100"/>
+                </columns>
+            </TableView>
+        </VBox>
+    </center>
+</BorderPane>

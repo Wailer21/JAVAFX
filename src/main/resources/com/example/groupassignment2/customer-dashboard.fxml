@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.example.groupassignment2.controller.portal.CustomerDashboardController"
+      spacing="14" styleClass="panel-card">
+    <padding>
+        <Insets top="18" right="18" bottom="18" left="18"/>
+    </padding>
+    <Label text="Customer Portal" styleClass="section-title"/>
+    <HBox spacing="12">
+        <VBox spacing="8" styleClass="dashboard-mini-card">
+            <padding>
+                <Insets top="12" right="12" bottom="12" left="12"/>
+            </padding>
+            <Label text="Owned Vehicles" styleClass="mini-heading"/>
+            <Label fx:id="customerOwnedCountLabel" text="0" styleClass="metric-value"/>
+        </VBox>
+        <VBox spacing="8" styleClass="dashboard-mini-card">
+            <padding>
+                <Insets top="12" right="12" bottom="12" left="12"/>
+            </padding>
+            <Label text="Queries" styleClass="mini-heading"/>
+            <Label fx:id="customerQueryCountLabel" text="0" styleClass="metric-value"/>
+        </VBox>
+        <VBox spacing="8" styleClass="dashboard-mini-card">
+            <padding>
+                <Insets top="12" right="12" bottom="12" left="12"/>
+            </padding>
+            <Label text="Responses" styleClass="mini-heading"/>
+            <Label fx:id="customerResponseCountLabel" text="0" styleClass="metric-value"/>
+        </VBox>
+    </HBox>
+    <HBox spacing="14">
+        <VBox spacing="12" HBox.hgrow="ALWAYS">
+            <Label text="Owner Details" styleClass="mini-heading"/>
+            <TableView fx:id="customerDetailsTable" prefHeight="120">
+                <columns>
+                    <TableColumn fx:id="customerNameColumn" text="Name" prefWidth="170"/>
+                    <TableColumn fx:id="customerAddressColumn" text="Address" prefWidth="240"/>
+                    <TableColumn fx:id="customerPhoneColumn" text="Phone" prefWidth="140"/>
+                    <TableColumn fx:id="customerEmailColumn" text="Email" prefWidth="220"/>
+                </columns>
+            </TableView>
+            <Label text="My Vehicles" styleClass="mini-heading"/>
+            <TableView fx:id="customerVehicleTable" prefHeight="220">
+                <columns>
+                    <TableColumn fx:id="customerVehicleRegistrationColumn" text="Registration" prefWidth="150"/>
+                    <TableColumn fx:id="customerVehicleMakeColumn" text="Make" prefWidth="120"/>
+                    <TableColumn fx:id="customerVehicleModelColumn" text="Model" prefWidth="140"/>
+                    <TableColumn fx:id="customerVehicleYearColumn" text="Year" prefWidth="100"/>
+                </columns>
+            </TableView>
+        </VBox>
+        <VBox spacing="12" prefWidth="320">
+            <Label text="Submit Query" styleClass="mini-heading"/>
+            <TextArea fx:id="customerQueryInputArea" prefRowCount="8" wrapText="true" promptText="Type your question about the vehicle here..."/>
+            <Button text="Submit Query" onAction="#handleSubmitQuery" styleClass="primary-button"/>
+        </VBox>
+    </HBox>
+    <Label text="Responses" styleClass="mini-heading"/>
+    <TableView fx:id="customerResponseTable" prefHeight="240">
+        <columns>
+            <TableColumn fx:id="customerResponseDateColumn" text="Date" prefWidth="110"/>
+            <TableColumn fx:id="customerResponseQueryColumn" text="Query" prefWidth="320"/>
+            <TableColumn fx:id="customerResponseTextColumn" text="Response" prefWidth="420"/>
+            <TableColumn fx:id="customerResponseStatusColumn" text="Status" prefWidth="120"/>
+        </columns>
+    </TableView>
+</VBox>
