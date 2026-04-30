@@ -57,6 +57,51 @@ begin
 end;
 $$;
 
+create table if not exists person_role_detail (
+    detail_id serial primary key,
+    access_id int not null references adminaccess(access_id) on delete cascade,
+    role_code varchar(10) not null,
+    detail_key varchar(80) not null,
+    detail_value varchar(200) not null,
+    unique(access_id, detail_key)
+);
+
+create table if not exists police_user (
+    police_user_id serial primary key,
+    access_id int unique not null references adminaccess(access_id) on delete cascade,
+    full_name varchar(100) not null,
+    phone varchar(30) not null,
+    email varchar(100) not null,
+    address varchar(150) not null,
+    badge_number varchar(60) not null,
+    rank varchar(80) not null,
+    station_name varchar(120) not null
+);
+
+create table if not exists workshop_staff (
+    staff_id serial primary key,
+    access_id int unique not null references adminaccess(access_id) on delete cascade,
+    full_name varchar(100) not null,
+    phone varchar(30) not null,
+    email varchar(100) not null,
+    address varchar(150) not null,
+    workshop_name varchar(120) not null,
+    specialization varchar(120) not null,
+    years_experience int not null check (years_experience >= 0)
+);
+
+create table if not exists insurance_agent (
+    agent_id serial primary key,
+    access_id int unique not null references adminaccess(access_id) on delete cascade,
+    full_name varchar(100) not null,
+    phone varchar(30) not null,
+    email varchar(100) not null,
+    address varchar(150) not null,
+    company_name varchar(120) not null,
+    license_number varchar(80) not null,
+    policy_specialization varchar(120) not null
+);
+
 create table if not exists servicerecord (
     service_id serial primary key,
     vehicle_id int references vehicle(vehicle_id),
@@ -153,6 +198,27 @@ begin
 end;
 $$;
 
+create table if not exists insuranceclaim (
+    claim_id serial primary key,
+    customer_id int references customer(customer_id),
+    vehicle_id int references vehicle(vehicle_id),
+    report_date date not null,
+    problem_type varchar(50) not null,
+    description text not null,
+    status varchar(30) not null default 'Submitted'
+);
+
+do $$
+begin
+    if not exists (select 1 from pg_constraint where conname = 'insuranceclaim_type_valid') then
+        alter table insuranceclaim add constraint insuranceclaim_type_valid check (problem_type in ('Accident', 'Mechanical', 'Theft', 'Damage', 'Other'));
+    end if;
+    if not exists (select 1 from pg_constraint where conname = 'insuranceclaim_status_valid') then
+        alter table insuranceclaim add constraint insuranceclaim_status_valid check (status in ('Submitted', 'Under Review', 'Closed'));
+    end if;
+end;
+$$;
+
 create or replace view vehicle_violation_summary as
 select
     violation_id,
@@ -173,12 +239,20 @@ select
     c.email
 from vehicle v
 join customer c on c.customer_id = v.owner_id
-left join insurancerecord i on i.vehicle_id = v.vehicle_id;
+left join lateral (
+    select insurance_status
+    from insurancerecord
+    where vehicle_id = v.vehicle_id
+    order by
+        case when insurance_status = 'Active' then 0 else 1 end,
+        end_date desc,
+        insurance_id desc
+    limit 1
+) i on true;
 
 create or replace view insurance_tracking_overview as
 select
     i.insurance_id,
-    i.vehicle_id,
     v.registration_number,
     concat(v.year, ' ', v.make, ' ', v.model) as vehicle_name,
     c.name as owner_name,
@@ -186,7 +260,8 @@ select
     i.policy_number,
     i.start_date,
     i.end_date,
-    i.insurance_status
+    i.insurance_status,
+    i.vehicle_id
 from insurancerecord i
 join vehicle v on v.vehicle_id = i.vehicle_id
 join customer c on c.customer_id = v.owner_id;

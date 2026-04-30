@@ -18,6 +18,8 @@
     <HBox spacing="10">
         <Button text="Add Record" onAction="#handleAddInsurance" styleClass="primary-button"/>
         <Button text="Update Record" onAction="#handleUpdateInsurance" styleClass="secondary-button"/>
+        <Button text="Review Claim" onAction="#handleReviewClaim" styleClass="secondary-button"/>
+        <Button text="Close Claim" onAction="#handleCloseClaim" styleClass="secondary-button"/>
     </HBox>
     <TableView fx:id="insuranceTable" prefHeight="250">
         <columns>
@@ -28,6 +30,18 @@
             <TableColumn fx:id="insuranceStartColumn" text="Start Date" prefWidth="120"/>
             <TableColumn fx:id="insuranceEndColumn" text="End Date" prefWidth="120"/>
             <TableColumn fx:id="insuranceStatusColumn" text="Status" prefWidth="120"/>
+        </columns>
+    </TableView>
+    <Label text="Customer Problem Reports" styleClass="mini-heading"/>
+    <TableView fx:id="claimTable" prefHeight="190">
+        <columns>
+            <TableColumn fx:id="claimIdColumn" text="Claim ID" prefWidth="80"/>
+            <TableColumn fx:id="claimCustomerColumn" text="Customer" prefWidth="170"/>
+            <TableColumn fx:id="claimVehicleColumn" text="Vehicle" prefWidth="170"/>
+            <TableColumn fx:id="claimDateColumn" text="Date" prefWidth="105"/>
+            <TableColumn fx:id="claimTypeColumn" text="Type" prefWidth="110"/>
+            <TableColumn fx:id="claimDescriptionColumn" text="Problem" prefWidth="360"/>
+            <TableColumn fx:id="claimStatusColumn" text="Status" prefWidth="120"/>
         </columns>
     </TableView>
     <Label text="Vehicle Insurance Details" styleClass="mini-heading"/>

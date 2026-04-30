@@ -127,4 +127,4 @@ $env:MAVEN_OPTS='-Dmaven.repo.local=C:\Users\Wailer\Downloads\groupassignment2\.
 
 Create a Git repository locally, commit the project, then push it to your GitHub account and place the repository link here:
 
-- GitHub repository: `ADD-YOUR-GITHUB-LINK-HERE`
+- GitHub repository: https://github.com/Wailer21/JAVAFX.git

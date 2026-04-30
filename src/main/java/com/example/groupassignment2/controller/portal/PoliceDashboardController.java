@@ -77,6 +77,7 @@ public class PoliceDashboardController {
         violationTypeColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getViolationType()));
         fineAmountColumn.setCellValueFactory(cell -> new SimpleDoubleProperty(cell.getValue().getFineAmount()));
         violationStatusColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus()));
+        policeSearchField.textProperty().addListener((observable, oldValue, newValue) -> applyFilter(newValue));
     }
 
     public void configure(
@@ -103,7 +104,7 @@ public class PoliceDashboardController {
         policeVehicleTable.setItems(filteredVehicles);
         reportTable.setItems(reportItems);
         violationTable.setItems(violationItems);
-        policeSearchField.textProperty().addListener((observable, oldValue, newValue) -> applyFilter(newValue));
+        applyFilter(policeSearchField.getText());
     }
 
     @FXML
@@ -149,6 +150,9 @@ public class PoliceDashboardController {
     }
 
     private void applyFilter(String value) {
+        if (filteredVehicles == null) {
+            return;
+        }
         String filter = value == null ? "" : value.trim().toLowerCase();
         filteredVehicles.setPredicate(item ->
                 filter.isBlank()

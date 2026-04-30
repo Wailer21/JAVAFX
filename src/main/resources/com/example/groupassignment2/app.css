@@ -62,6 +62,10 @@
     -fx-padding: 40;
 }
 
+.login-visual-shell {
+    -fx-padding: 6;
+}
+
 .login-card {
     -fx-background-color: rgba(255, 255, 255, 0.96);
     -fx-background-radius: 26;
@@ -83,6 +87,14 @@
 
 .login-submit-button {
     -fx-padding: 12 18 12 18;
+}
+
+.login-note-box {
+    -fx-padding: 12;
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-color: #e2e8f0;
 }
 
 .hero-banner {

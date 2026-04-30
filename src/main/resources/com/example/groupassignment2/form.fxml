@@ -4,13 +4,16 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.example.groupassignment2.controller.portal.PersonFormController"
-      spacing="14" prefWidth="560">
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.example.groupassignment2.controller.portal.PersonFormController"
+            fitToWidth="true" prefViewportWidth="600" prefViewportHeight="620">
+<content>
+<VBox spacing="14" prefWidth="560">
     <padding>
         <Insets top="18" right="18" bottom="12" left="18"/>
     </padding>
@@ -42,11 +45,37 @@
         <Label fx:id="organizationLabel" text="Organization" GridPane.columnIndex="0" GridPane.rowIndex="7"/>
         <TextField fx:id="organizationField" promptText="Enter organization" GridPane.columnIndex="1" GridPane.rowIndex="7"/>
 
-        <Label fx:id="roleSpecificLabel" text="Admin Office" GridPane.columnIndex="0" GridPane.rowIndex="8"/>
-        <TextField fx:id="roleSpecificField" promptText="Enter admin office" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
+        <Label text="Role Details" GridPane.columnIndex="0" GridPane.rowIndex="8"/>
+        <VBox fx:id="roleSpecificFieldsBox" spacing="8" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
 
         <Label text="Role Duties" GridPane.columnIndex="0" GridPane.rowIndex="9"/>
         <Label fx:id="responsibilityPreviewLabel" text="Creates user IDs, grants or denies access, and oversees all modules."
                wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="9"/>
+
+        <Label fx:id="vehicleSectionLabel" text="Owner And Vehicle Details" styleClass="section-title"
+               GridPane.columnIndex="0" GridPane.rowIndex="10" GridPane.columnSpan="2"/>
+
+        <Label fx:id="addressLabel" text="Owner Address" GridPane.columnIndex="0" GridPane.rowIndex="11"/>
+        <TextField fx:id="addressField" promptText="Enter owner address" GridPane.columnIndex="1" GridPane.rowIndex="11"/>
+
+        <Label fx:id="phoneLabel" text="Owner Phone" GridPane.columnIndex="0" GridPane.rowIndex="12"/>
+        <TextField fx:id="phoneField" promptText="Enter owner phone number" GridPane.columnIndex="1" GridPane.rowIndex="12"/>
+
+        <Label fx:id="emailLabel" text="Owner Email" GridPane.columnIndex="0" GridPane.rowIndex="13"/>
+        <TextField fx:id="emailField" promptText="Enter owner email address" GridPane.columnIndex="1" GridPane.rowIndex="13"/>
+
+        <Label fx:id="registrationLabel" text="Vehicle Registration" GridPane.columnIndex="0" GridPane.rowIndex="14"/>
+        <TextField fx:id="registrationField" promptText="Example: ND 45911" GridPane.columnIndex="1" GridPane.rowIndex="14"/>
+
+        <Label fx:id="makeLabel" text="Make" GridPane.columnIndex="0" GridPane.rowIndex="15"/>
+        <TextField fx:id="makeField" promptText="Example: Toyota" GridPane.columnIndex="1" GridPane.rowIndex="15"/>
+
+        <Label fx:id="modelLabel" text="Model" GridPane.columnIndex="0" GridPane.rowIndex="16"/>
+        <TextField fx:id="modelField" promptText="Example: Corolla" GridPane.columnIndex="1" GridPane.rowIndex="16"/>
+
+        <Label fx:id="yearLabel" text="Year" GridPane.columnIndex="0" GridPane.rowIndex="17"/>
+        <TextField fx:id="yearField" promptText="Example: 2021" GridPane.columnIndex="1" GridPane.rowIndex="17"/>
     </GridPane>
 </VBox>
+</content>
+</ScrollPane>

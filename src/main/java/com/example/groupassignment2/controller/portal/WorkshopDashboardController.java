@@ -1,6 +1,7 @@
 package com.example.groupassignment2.controller.portal;
 
 import com.example.groupassignment2.model.Customer;
+import com.example.groupassignment2.model.CustomerQuery;
 import com.example.groupassignment2.model.ServiceRecord;
 import com.example.groupassignment2.model.Vehicle;
 import com.example.groupassignment2.service.VehicleSystemService;
@@ -17,6 +18,7 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 
@@ -40,10 +42,18 @@ public class WorkshopDashboardController {
     @FXML private TableColumn<ServiceRecord, String> serviceTypeColumn;
     @FXML private TableColumn<ServiceRecord, String> serviceDescriptionColumn;
     @FXML private TableColumn<ServiceRecord, Number> serviceCostColumn;
+    @FXML private TableView<CustomerQuery> queryTable;
+    @FXML private TableColumn<CustomerQuery, Number> queryIdColumn;
+    @FXML private TableColumn<CustomerQuery, String> queryCustomerColumn;
+    @FXML private TableColumn<CustomerQuery, String> queryVehicleColumn;
+    @FXML private TableColumn<CustomerQuery, String> queryDateColumn;
+    @FXML private TableColumn<CustomerQuery, String> queryTextColumn;
+    @FXML private TableColumn<CustomerQuery, String> queryStatusColumn;
 
     private ObservableList<Vehicle> vehicleItems;
     private ObservableList<Customer> customerItems;
     private ObservableList<ServiceRecord> serviceItems;
+    private ObservableList<CustomerQuery> queryItems;
     private VehicleSystemService vehicleSystemService;
     private boolean databaseConnected;
     private Runnable onDataChanged;
@@ -64,12 +74,20 @@ public class WorkshopDashboardController {
         serviceTypeColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getServiceType()));
         serviceDescriptionColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getDescription()));
         serviceCostColumn.setCellValueFactory(cell -> new SimpleDoubleProperty(cell.getValue().getCost()));
+
+        queryIdColumn.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getQueryId()));
+        queryCustomerColumn.setCellValueFactory(cell -> new SimpleStringProperty(resolveCustomerName(cell.getValue().getCustomerId())));
+        queryVehicleColumn.setCellValueFactory(cell -> new SimpleStringProperty(resolveVehicleName(cell.getValue().getVehicleId())));
+        queryDateColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getQueryDate().toString()));
+        queryTextColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getQueryText()));
+        queryStatusColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus()));
     }
 
     public void configure(
             ObservableList<Vehicle> vehicleItems,
             ObservableList<Customer> customerItems,
             ObservableList<ServiceRecord> serviceItems,
+            ObservableList<CustomerQuery> queryItems,
             VehicleSystemService vehicleSystemService,
             boolean databaseConnected,
             Runnable onDataChanged,
@@ -78,12 +96,14 @@ public class WorkshopDashboardController {
         this.vehicleItems = vehicleItems;
         this.customerItems = customerItems;
         this.serviceItems = serviceItems;
+        this.queryItems = queryItems;
         this.vehicleSystemService = vehicleSystemService;
         this.databaseConnected = databaseConnected;
         this.onDataChanged = onDataChanged;
         this.statusCallback = statusCallback;
         vehicleTable.setItems(vehicleItems);
         serviceTable.setItems(serviceItems);
+        queryTable.setItems(queryItems);
     }
 
     @FXML
@@ -188,6 +208,43 @@ public class WorkshopDashboardController {
         } catch (SQLException exception) {
             AlertHelper.showError("Vehicle Update Failed", exception.getMessage());
         }
+    }
+
+    @FXML
+    private void handleRespondToQuery() {
+        CustomerQuery selected = queryTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            notifyChanged("Select a customer query to respond to.");
+            return;
+        }
+        if (!databaseConnected) {
+            showDatabaseRequired();
+            return;
+        }
+        String response = showQueryResponseDialog(selected);
+        if (response == null || response.isBlank()) {
+            return;
+        }
+        try {
+            vehicleSystemService.respondCustomerQuery(selected.getQueryId(), response);
+            notifyChanged("Customer query answered.");
+        } catch (SQLException exception) {
+            AlertHelper.showError("Query Response Failed", exception.getMessage());
+        }
+    }
+
+    private String showQueryResponseDialog(CustomerQuery query) {
+        Dialog<String> dialog = new Dialog<>();
+        dialog.setTitle("Respond To Customer Query");
+        ButtonType saveButtonType = new ButtonType("Send Response", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(saveButtonType, ButtonType.CANCEL);
+        TextArea responseArea = new TextArea();
+        responseArea.setWrapText(true);
+        responseArea.setPrefRowCount(6);
+        responseArea.setPromptText("Response for: " + query.getQueryText());
+        dialog.getDialogPane().setContent(responseArea);
+        dialog.setResultConverter(button -> button == saveButtonType ? safe(responseArea.getText()) : null);
+        return dialog.showAndWait().orElse(null);
     }
 
     private OptionalCustomerVehicleData showCustomerVehicleDialog() {
@@ -419,6 +476,28 @@ public class WorkshopDashboardController {
 
     private void showDatabaseRequired() {
         AlertHelper.showError("Database Required", "Connect to PostgreSQL before changing system records.");
+    }
+
+    private String resolveCustomerName(int customerId) {
+        if (customerItems == null) {
+            return "Customer " + customerId;
+        }
+        return customerItems.stream()
+                .filter(customer -> customer.getCustomerId() == customerId)
+                .map(Customer::getName)
+                .findFirst()
+                .orElse("Customer " + customerId);
+    }
+
+    private String resolveVehicleName(int vehicleId) {
+        if (vehicleItems == null) {
+            return "Vehicle " + vehicleId;
+        }
+        return vehicleItems.stream()
+                .filter(vehicle -> vehicle.getVehicleId() == vehicleId)
+                .map(vehicle -> vehicle.getRegistrationNumber() + " - " + vehicle.getDisplayName())
+                .findFirst()
+                .orElse("Vehicle " + vehicleId);
     }
 
     private record OptionalCustomerVehicleData(

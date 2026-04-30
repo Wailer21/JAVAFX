@@ -2,6 +2,14 @@ package com.example.groupassignment2.controller.portal;
 
 import com.example.groupassignment2.model.AccessProfile;
 import com.example.groupassignment2.model.AdminAccessRecord;
+import com.example.groupassignment2.model.AdminUser;
+import com.example.groupassignment2.model.Customer;
+import com.example.groupassignment2.model.CustomerUser;
+import com.example.groupassignment2.model.InsuranceUser;
+import com.example.groupassignment2.model.PoliceUser;
+import com.example.groupassignment2.model.User;
+import com.example.groupassignment2.model.Vehicle;
+import com.example.groupassignment2.model.WorkshopUser;
 import com.example.groupassignment2.service.VehicleSystemService;
 import com.example.groupassignment2.util.AlertHelper;
 import javafx.beans.property.SimpleIntegerProperty;
@@ -20,6 +28,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -33,8 +42,23 @@ public class AdminDashboardController {
     @FXML private TableColumn<AdminAccessRecord, String> adminOrganizationColumn;
     @FXML private TableColumn<AdminAccessRecord, String> adminAccessLevelColumn;
     @FXML private TableColumn<AdminAccessRecord, String> adminStatusColumn;
+    @FXML private TableView<Customer> customerTable;
+    @FXML private TableColumn<Customer, Number> customerIdColumn;
+    @FXML private TableColumn<Customer, String> customerNameColumn;
+    @FXML private TableColumn<Customer, String> customerAddressColumn;
+    @FXML private TableColumn<Customer, String> customerPhoneColumn;
+    @FXML private TableColumn<Customer, String> customerEmailColumn;
+    @FXML private TableView<Vehicle> vehicleTable;
+    @FXML private TableColumn<Vehicle, Number> vehicleIdColumn;
+    @FXML private TableColumn<Vehicle, String> vehicleRegistrationColumn;
+    @FXML private TableColumn<Vehicle, String> vehicleMakeColumn;
+    @FXML private TableColumn<Vehicle, String> vehicleModelColumn;
+    @FXML private TableColumn<Vehicle, Number> vehicleYearColumn;
+    @FXML private TableColumn<Vehicle, Number> vehicleOwnerIdColumn;
 
     private ObservableList<AdminAccessRecord> adminItems;
+    private ObservableList<Customer> customerItems;
+    private ObservableList<Vehicle> vehicleItems;
     private List<AccessProfile> profiles;
     private VehicleSystemService vehicleSystemService;
     private boolean databaseConnected;
@@ -51,10 +75,25 @@ public class AdminDashboardController {
         adminOrganizationColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getOrganization()));
         adminAccessLevelColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getAccessLevel()));
         adminStatusColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getAccessStatus()));
+
+        customerIdColumn.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getCustomerId()));
+        customerNameColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getName()));
+        customerAddressColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getAddress()));
+        customerPhoneColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getPhone()));
+        customerEmailColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getEmail()));
+
+        vehicleIdColumn.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getVehicleId()));
+        vehicleRegistrationColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getRegistrationNumber()));
+        vehicleMakeColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getMake()));
+        vehicleModelColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getModel()));
+        vehicleYearColumn.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getYear()));
+        vehicleOwnerIdColumn.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getOwnerId()));
     }
 
     public void configure(
             ObservableList<AdminAccessRecord> adminItems,
+            ObservableList<Customer> customerItems,
+            ObservableList<Vehicle> vehicleItems,
             List<AccessProfile> profiles,
             VehicleSystemService vehicleSystemService,
             boolean databaseConnected,
@@ -62,12 +101,16 @@ public class AdminDashboardController {
             Consumer<String> statusCallback
     ) {
         this.adminItems = adminItems;
+        this.customerItems = customerItems;
+        this.vehicleItems = vehicleItems;
         this.profiles = profiles;
         this.vehicleSystemService = vehicleSystemService;
         this.databaseConnected = databaseConnected;
         this.onDataChanged = onDataChanged;
         this.statusCallback = statusCallback;
         adminTable.setItems(adminItems);
+        customerTable.setItems(customerItems);
+        vehicleTable.setItems(vehicleItems);
     }
 
     @FXML
@@ -97,10 +140,15 @@ public class AdminDashboardController {
         );
 
         try {
-            vehicleSystemService.createAdminAccessRecord(draftRecord);
-            notifyChanged("User account created in PostgreSQL.");
+            User roleUser = createRoleUser(profile, draftRecord);
+            Customer customer = new Customer(0, formData.fullName(), formData.address(), formData.phone(), formData.email());
+            Vehicle vehicle = createVehicleForRole(profile, formData);
+            vehicleSystemService.createCustomerAccountWithVehicle(draftRecord, customer, vehicle, formData.roleDetails());
+            notifyChanged(roleUser.accessSystem() + " User added to the correct role table.");
         } catch (SQLException exception) {
             AlertHelper.showError("Create User Failed", exception.getMessage());
+        } catch (NumberFormatException exception) {
+            AlertHelper.showError("Create User Failed", "Vehicle year must be a valid number.");
         }
     }
 
@@ -277,10 +325,43 @@ public class AdminDashboardController {
     }
 
     private String buildOrganizationValue(PersonFormController.AccountFormData formData) {
-        if (formData.roleDetail().isBlank()) {
+        String details = summarizeRoleDetails(formData.roleDetails());
+        if (details.isBlank()) {
             return formData.organization();
         }
-        return formData.organization() + " - " + formData.roleDetail();
+        return formData.organization() + " - " + details;
+    }
+
+    private String summarizeRoleDetails(Map<String, String> roleDetails) {
+        return roleDetails.values().stream()
+                .filter(value -> value != null && !value.isBlank())
+                .findFirst()
+                .orElse("");
+    }
+
+    private User createRoleUser(AccessProfile profile, AdminAccessRecord record) {
+        return switch (profile.getUserIdPrefix()) {
+            case "ADM" -> new AdminUser(record.getUserId(), record.getUserName());
+            case "WRK" -> new WorkshopUser(record.getUserId(), record.getUserName());
+            case "CUS" -> new CustomerUser(record.getUserId(), record.getUserName());
+            case "INS" -> new InsuranceUser(record.getUserId(), record.getUserName());
+            case "POL" -> new PoliceUser(record.getUserId(), record.getUserName());
+            default -> new CustomerUser(record.getUserId(), record.getUserName());
+        };
+    }
+
+    private Vehicle createVehicleForRole(AccessProfile profile, PersonFormController.AccountFormData formData) {
+        if (!"CUS".equals(profile.getUserIdPrefix())) {
+            return null;
+        }
+        return new Vehicle(
+                0,
+                formData.registrationNumber(),
+                formData.make(),
+                formData.model(),
+                Integer.parseInt(formData.year()),
+                0
+        );
     }
 
     private void notifyChanged(String message) {

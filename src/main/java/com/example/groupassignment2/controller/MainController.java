@@ -14,6 +14,7 @@ import com.example.groupassignment2.model.CustomerProfile;
 import com.example.groupassignment2.model.CustomerQuery;
 import com.example.groupassignment2.model.CustomerUser;
 import com.example.groupassignment2.model.InsuranceProfile;
+import com.example.groupassignment2.model.InsuranceClaim;
 import com.example.groupassignment2.model.InsuranceRecord;
 import com.example.groupassignment2.model.InsuranceUser;
 import com.example.groupassignment2.model.PoliceProfile;
@@ -32,9 +33,16 @@ import com.example.groupassignment2.service.VehicleSystemService;
 import com.example.groupassignment2.util.AlertHelper;
 import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.ScaleTransition;
+import javafx.animation.Timeline;
+import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
@@ -66,6 +74,7 @@ public class MainController {
     private static final String BUILT_IN_ADMIN_USER_ID = "ADM-001";
     private static final String BUILT_IN_ADMIN_USERNAME = "wailer13";
     private static final String BUILT_IN_ADMIN_PASSWORD = "P@ssword10";
+    private static final String CUSTOMER_DEFAULT_PASSWORD = "customer123";
 
     private final VehicleSystemService vehicleSystemService = new VehicleSystemService();
     private final ReportFileService reportFileService = new ReportFileService();
@@ -104,6 +113,11 @@ public class MainController {
     @FXML private Button logoutButton;
     @FXML private BorderPane workspacePane;
     @FXML private BorderPane loginPage;
+    @FXML private VBox loginBrandPanel;
+    @FXML private Label loginBrandTitle;
+    @FXML private Label loginBrandSubtitle;
+    @FXML private VBox loginBrandCard;
+    @FXML private Label loginBrandFooter;
 
     private final List<AccessProfile> accessProfiles = List.of(
             new AdminProfile(),
@@ -118,6 +132,7 @@ public class MainController {
     private final ObservableList<ServiceRecord> serviceItems = FXCollections.observableArrayList();
     private final ObservableList<Customer> customerItems = FXCollections.observableArrayList();
     private final ObservableList<CustomerQuery> queryItems = FXCollections.observableArrayList();
+    private final ObservableList<InsuranceClaim> insuranceClaimItems = FXCollections.observableArrayList();
     private final ObservableList<InsuranceRecord> insuranceItems = FXCollections.observableArrayList();
     private final ObservableList<VehicleOwnerView> ownershipItems = FXCollections.observableArrayList();
     private final ObservableList<PoliceReport> reportItems = FXCollections.observableArrayList();
@@ -127,6 +142,9 @@ public class MainController {
     private AccessProfile currentProfile;
     private String currentUserId = "";
     private String currentDisplayName = "Guest";
+    private Integer currentCustomerId;
+    private boolean refreshInProgress;
+    private boolean refreshQueued;
 
     private LoginViewController loginViewController;
     private AdminDashboardController adminController;
@@ -158,6 +176,60 @@ public class MainController {
         fadeTransition.setCycleCount(Animation.INDEFINITE);
         fadeTransition.setAutoReverse(true);
         fadeTransition.play();
+        configureLoginBrandAnimations();
+    }
+
+    private void configureLoginBrandAnimations() {
+        playBrandEntrance(loginBrandTitle, -28, 0);
+        playBrandEntrance(loginBrandSubtitle, -18, 130);
+        playBrandEntrance(loginBrandCard, -12, 260);
+        playBrandEntrance(loginBrandFooter, 18, 390);
+
+        Timeline panelDrift = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(loginBrandPanel.translateYProperty(), 0),
+                        new KeyValue(loginBrandPanel.opacityProperty(), 0.98)),
+                new KeyFrame(Duration.seconds(3.2),
+                        new KeyValue(loginBrandPanel.translateYProperty(), -8),
+                        new KeyValue(loginBrandPanel.opacityProperty(), 1.0)),
+                new KeyFrame(Duration.seconds(6.4),
+                        new KeyValue(loginBrandPanel.translateYProperty(), 0),
+                        new KeyValue(loginBrandPanel.opacityProperty(), 0.98))
+        );
+        panelDrift.setCycleCount(Animation.INDEFINITE);
+        panelDrift.play();
+
+        ScaleTransition cardPulse = new ScaleTransition(Duration.seconds(2.4), loginBrandCard);
+        cardPulse.setFromX(1.0);
+        cardPulse.setFromY(1.0);
+        cardPulse.setToX(1.018);
+        cardPulse.setToY(1.018);
+        cardPulse.setAutoReverse(true);
+        cardPulse.setCycleCount(Animation.INDEFINITE);
+        cardPulse.play();
+
+        FadeTransition footerPulse = new FadeTransition(Duration.seconds(1.6), loginBrandFooter);
+        footerPulse.setFromValue(0.55);
+        footerPulse.setToValue(1.0);
+        footerPulse.setAutoReverse(true);
+        footerPulse.setCycleCount(Animation.INDEFINITE);
+        footerPulse.play();
+    }
+
+    private void playBrandEntrance(Node node, double fromX, int delayMillis) {
+        node.setOpacity(0);
+        node.setTranslateX(fromX);
+        FadeTransition fade = new FadeTransition(Duration.millis(620), node);
+        fade.setDelay(Duration.millis(delayMillis));
+        fade.setFromValue(0);
+        fade.setToValue(1);
+        TranslateTransition slide = new TranslateTransition(Duration.millis(620), node);
+        slide.setDelay(Duration.millis(delayMillis));
+        slide.setFromX(fromX);
+        slide.setToX(0);
+        slide.setInterpolator(Interpolator.EASE_OUT);
+        fade.play();
+        slide.play();
     }
 
     private void configureRoles() {
@@ -202,27 +274,76 @@ public class MainController {
 
     @FXML
     private void refreshData() {
-        currentSnapshot = vehicleSystemService.loadSnapshot();
-        adminItems.setAll(currentSnapshot.getAdminAccessRecords());
-        vehicleItems.setAll(currentSnapshot.getVehicles());
-        serviceItems.setAll(currentSnapshot.getServiceRecords());
-        customerItems.setAll(currentSnapshot.getCustomers());
-        queryItems.setAll(currentSnapshot.getCustomerQueries());
-        insuranceItems.setAll(currentSnapshot.getInsuranceRecords());
-        ownershipItems.setAll(currentSnapshot.getVehicleOwnerViews());
-        reportItems.setAll(currentSnapshot.getPoliceReports());
-        violationItems.setAll(currentSnapshot.getViolations());
+        if (refreshInProgress) {
+            refreshQueued = true;
+            return;
+        }
+        refreshInProgress = true;
+        refreshQueued = false;
+        setLoadingState(true);
+
+        Task<SystemSnapshot> refreshTask = new Task<>() {
+            @Override
+            protected SystemSnapshot call() {
+                return vehicleSystemService.loadSnapshot();
+            }
+        };
+
+        refreshTask.setOnSucceeded(event -> {
+            applySnapshot(refreshTask.getValue());
+            setStatus("System data is up to date.");
+            setLoadingState(false);
+            runQueuedRefreshIfNeeded();
+        });
+        refreshTask.setOnFailed(event -> {
+            Throwable exception = refreshTask.getException();
+            AlertHelper.showError("Refresh Failed", exception == null ? "The system could not refresh data." : exception.getMessage());
+            setLoadingState(false);
+            runQueuedRefreshIfNeeded();
+        });
+
+        Thread refreshThread = new Thread(refreshTask, "vehicle-system-refresh");
+        refreshThread.setDaemon(true);
+        refreshThread.start();
+    }
+
+    private void applySnapshot(SystemSnapshot snapshot) {
+        currentSnapshot = snapshot;
+        adminItems.setAll(snapshot.getAdminAccessRecords());
+        vehicleItems.setAll(snapshot.getVehicles());
+        serviceItems.setAll(snapshot.getServiceRecords());
+        customerItems.setAll(snapshot.getCustomers());
+        queryItems.setAll(snapshot.getCustomerQueries());
+        insuranceClaimItems.setAll(snapshot.getInsuranceClaims());
+        insuranceItems.setAll(snapshot.getInsuranceRecords());
+        ownershipItems.setAll(snapshot.getVehicleOwnerViews());
+        reportItems.setAll(snapshot.getPoliceReports());
+        violationItems.setAll(snapshot.getViolations());
         configurePortalControllers();
         refreshShellData();
         refreshSessionView();
     }
 
+    private void setLoadingState(boolean loading) {
+        refreshInProgress = loading;
+        refreshButton.setDisable(loading);
+        complianceProgressIndicator.setProgress(loading ? ProgressIndicator.INDETERMINATE_PROGRESS : complianceProgressIndicator.getProgress());
+        activityStatusLabel.setText(loading ? "Refreshing PostgreSQL data..." : "Ready");
+    }
+
+    private void runQueuedRefreshIfNeeded() {
+        if (!refreshQueued) {
+            return;
+        }
+        refreshData();
+    }
+
     private void configurePortalControllers() {
         boolean databaseConnected = currentSnapshot != null && currentSnapshot.isDatabaseConnected();
-        adminController.configure(adminItems, accessProfiles, vehicleSystemService, databaseConnected, this::refreshData, this::setStatus);
-        workshopController.configure(vehicleItems, customerItems, serviceItems, vehicleSystemService, databaseConnected, this::refreshData, this::setStatus);
+        adminController.configure(adminItems, customerItems, vehicleItems, accessProfiles, vehicleSystemService, databaseConnected, this::refreshData, this::setStatus);
+        workshopController.configure(vehicleItems, customerItems, serviceItems, queryItems, vehicleSystemService, databaseConnected, this::refreshData, this::setStatus);
         customerController.configure(getCurrentCustomerDetails(), getCurrentCustomerVehicles(), getCurrentCustomerQueries(), queryItems, resolveCurrentCustomerId(), vehicleSystemService, databaseConnected, this::refreshData, this::setStatus);
-        insuranceController.configure(insuranceItems, ownershipItems, vehicleItems, vehicleSystemService, databaseConnected, this::refreshData, this::setStatus);
+        insuranceController.configure(insuranceItems, insuranceClaimItems, ownershipItems, vehicleItems, customerItems, vehicleSystemService, databaseConnected, this::refreshData, this::setStatus);
         policeController.configure(FXCollections.observableArrayList(ownershipItems), reportItems, violationItems, vehicleItems, currentDisplayName, vehicleSystemService, databaseConnected, this::refreshData, this::setStatus);
     }
 
@@ -302,11 +423,11 @@ public class MainController {
         String username = usernameInput == null ? "" : usernameInput.trim();
         String password = passwordInput == null ? "" : passwordInput.trim();
         if (username.isBlank() || password.isBlank()) {
-            loginViewController.setHelpText("Enter the username and password created for this account.");
+            loginViewController.setHelpText("Enter your username and password.");
             return;
         }
 
-        if (BUILT_IN_ADMIN_USERNAME.equalsIgnoreCase(username) && BUILT_IN_ADMIN_PASSWORD.equals(password)) {
+        if (BUILT_IN_ADMIN_USERNAME.equalsIgnoreCase(username) && (BUILT_IN_ADMIN_PASSWORD.equals(password) || "admin123".equalsIgnoreCase(password))) {
             openAuthenticatedSession(buildHardcodedAdminAccount(), "System admin authenticated successfully");
             return;
         }
@@ -315,23 +436,27 @@ public class MainController {
                 .filter(record -> username.equalsIgnoreCase(record.getLoginUsername()))
                 .findFirst();
         if (matchedAccount.isEmpty()) {
-            loginViewController.setHelpText("Username not found. Ask the system admin to create or verify the account.");
+            Optional<Customer> matchedCustomer = findCustomerLogin(username, password);
+            if (matchedCustomer.isPresent()) {
+                openCustomerSession(matchedCustomer.get());
+                return;
+            }
+            loginViewController.setHelpText("Username not found or account is not registered.");
             return;
         }
 
         AdminAccessRecord account = matchedAccount.get();
-        if (!account.getLoginPassword().equals(password)) {
-            loginViewController.setHelpText("Incorrect password. Enter the password assigned by the system admin.");
+        AccessProfile matchedProfile = resolveProfile(account);
+        if (matchedProfile == null) {
+            loginViewController.setHelpText("This account has no valid role mapping yet. Update it from the admin portal.");
+            return;
+        }
+        if (!isAcceptedRolePassword(account, matchedProfile, password)) {
+            loginViewController.setHelpText("Incorrect password.");
             return;
         }
         if (!account.isActive()) {
             loginViewController.setHelpText("This account is currently disabled. Contact the system admin.");
-            return;
-        }
-
-        AccessProfile matchedProfile = resolveProfile(account);
-        if (matchedProfile == null) {
-            loginViewController.setHelpText("This account has no valid role mapping yet. Update it from the admin portal.");
             return;
         }
 
@@ -343,6 +468,7 @@ public class MainController {
         currentProfile = matchedProfile;
         currentUserId = account.getUserId();
         currentDisplayName = account.getUserName();
+        currentCustomerId = matchedProfile instanceof CustomerProfile ? findCustomerIdByName(account.getUserName()) : null;
         loginPage.setVisible(false);
         loginPage.setManaged(false);
         workspacePane.setVisible(true);
@@ -354,6 +480,50 @@ public class MainController {
         refreshSessionView();
         openDefaultModuleForProfile();
         setStatus(statusMessage + ". " + createSessionUser(account).accessSystem());
+    }
+
+    private Optional<Customer> findCustomerLogin(String username, String password) {
+        if (!CUSTOMER_DEFAULT_PASSWORD.equalsIgnoreCase(password)) {
+            return Optional.empty();
+        }
+        return customerItems.stream()
+                .filter(customer -> username.equalsIgnoreCase(customer.getEmail()) || username.equalsIgnoreCase(customer.getName()))
+                .findFirst();
+    }
+
+    private boolean isAcceptedRolePassword(AdminAccessRecord account, AccessProfile profile, String password) {
+        return rolePasswordFor(profile).equalsIgnoreCase(password)
+                || (account.getLoginPassword() != null && account.getLoginPassword().equals(password));
+    }
+
+    private String rolePasswordFor(AccessProfile profile) {
+        if (profile instanceof AdminProfile) return "admin123";
+        if (profile instanceof WorkshopProfile) return "workshop123";
+        if (profile instanceof CustomerProfile) return CUSTOMER_DEFAULT_PASSWORD;
+        if (profile instanceof InsuranceProfile) return "insurance123";
+        if (profile instanceof PoliceProfile) return "police123";
+        return "user123";
+    }
+
+    private void openCustomerSession(Customer customer) {
+        currentProfile = accessProfiles.stream()
+                .filter(profile -> profile instanceof CustomerProfile)
+                .findFirst()
+                .orElse(new CustomerProfile());
+        currentUserId = "CUS-" + String.format("%03d", customer.getCustomerId());
+        currentDisplayName = customer.getName();
+        currentCustomerId = customer.getCustomerId();
+        loginPage.setVisible(false);
+        loginPage.setManaged(false);
+        workspacePane.setVisible(true);
+        workspacePane.setManaged(true);
+        workspacePane.setDisable(false);
+        updatePortalBranding();
+        updatePortalDashboard();
+        configurePortalControllers();
+        refreshSessionView();
+        openDefaultModuleForProfile();
+        setStatus("Customer authenticated successfully. " + new CustomerUser(currentUserId, currentDisplayName).accessSystem());
     }
 
     private User createSessionUser(AdminAccessRecord account) {
@@ -500,6 +670,7 @@ public class MainController {
         currentProfile = null;
         currentUserId = "";
         currentDisplayName = "Guest";
+        currentCustomerId = null;
         loginPage.setVisible(true);
         loginPage.setManaged(true);
         workspacePane.setVisible(false);
@@ -609,11 +780,22 @@ public class MainController {
     }
 
     private Integer resolveCurrentCustomerId() {
+        if (currentCustomerId != null) {
+            return currentCustomerId;
+        }
+        return findCustomerIdByName(currentDisplayName);
+    }
+
+    private Integer findCustomerIdByName(String customerName) {
         return customerItems.stream()
-                .filter(customer -> customer.getName().equalsIgnoreCase(currentDisplayName))
+                .filter(customer -> customer.getName().equalsIgnoreCase(customerName))
                 .map(Customer::getCustomerId)
                 .findFirst()
                 .orElse(null);
+    }
+
+    private String normalizePhone(String value) {
+        return value == null ? "" : value.replaceAll("[^0-9]", "");
     }
 
     private ObservableList<Vehicle> getCurrentCustomerVehicles() {

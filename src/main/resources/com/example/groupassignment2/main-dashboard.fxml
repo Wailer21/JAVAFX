@@ -102,21 +102,21 @@
 
                 <BorderPane fx:id="loginPage" styleClass="login-page">
                     <left>
-                        <VBox spacing="18" prefWidth="560" styleClass="login-brand-panel">
+                        <VBox fx:id="loginBrandPanel" spacing="18" prefWidth="560" styleClass="login-brand-panel">
                             <padding>
                                 <Insets top="42" right="42" bottom="42" left="42"/>
                             </padding>
-                            <Label text="Vehicle Identification System" styleClass="login-brand-title"/>
-                            <Label text="Secure, role-based vehicle intelligence for administrators, workshops, customers, insurers, and police officers." wrapText="true" styleClass="login-brand-subtitle"/>
-                            <VBox spacing="12" styleClass="login-brand-card">
+                            <Label fx:id="loginBrandTitle" text="Vehicle Identification System" styleClass="login-brand-title"/>
+                            <Label fx:id="loginBrandSubtitle" text="Secure access for vehicle ownership, service, insurance, and police records." wrapText="true" styleClass="login-brand-subtitle"/>
+                            <VBox fx:id="loginBrandCard" spacing="12" styleClass="login-brand-card">
                                 <padding>
                                     <Insets top="18" right="18" bottom="18" left="18"/>
                                 </padding>
-                                <Label text="Built with multiple portal views" styleClass="section-title"/>
-                                <Label text="Each role opens into its own FXML dashboard for clearer MVC separation and cleaner maintenance." wrapText="true"/>
+                                <Label text="Authorized users only" styleClass="section-title"/>
+                                <Label text="Use your assigned account credentials. Customer, workshop, insurance, and police access is controlled by role." wrapText="true"/>
                             </VBox>
                             <Region VBox.vgrow="ALWAYS"/>
-                            <Label text="Sign in with credentials created by the admin to open your assigned dashboard." styleClass="login-footer-text"/>
+                            <Label fx:id="loginBrandFooter" text="Access is logged and controlled by role." styleClass="login-footer-text"/>
                         </VBox>
                     </left>
                     <center>

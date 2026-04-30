@@ -1,5 +1,7 @@
 package com.example.groupassignment2.controller.portal;
 
+import com.example.groupassignment2.model.Customer;
+import com.example.groupassignment2.model.InsuranceClaim;
 import com.example.groupassignment2.model.InsuranceRecord;
 import com.example.groupassignment2.model.Vehicle;
 import com.example.groupassignment2.model.VehicleOwnerView;
@@ -25,6 +27,14 @@ public class InsuranceDashboardController {
     @FXML private TableColumn<InsuranceRecord, String> insuranceStartColumn;
     @FXML private TableColumn<InsuranceRecord, String> insuranceEndColumn;
     @FXML private TableColumn<InsuranceRecord, String> insuranceStatusColumn;
+    @FXML private TableView<InsuranceClaim> claimTable;
+    @FXML private TableColumn<InsuranceClaim, Number> claimIdColumn;
+    @FXML private TableColumn<InsuranceClaim, String> claimCustomerColumn;
+    @FXML private TableColumn<InsuranceClaim, String> claimVehicleColumn;
+    @FXML private TableColumn<InsuranceClaim, String> claimDateColumn;
+    @FXML private TableColumn<InsuranceClaim, String> claimTypeColumn;
+    @FXML private TableColumn<InsuranceClaim, String> claimDescriptionColumn;
+    @FXML private TableColumn<InsuranceClaim, String> claimStatusColumn;
     @FXML private TableView<VehicleOwnerView> ownershipViewTable;
     @FXML private TableColumn<VehicleOwnerView, String> ownerViewRegistrationColumn;
     @FXML private TableColumn<VehicleOwnerView, String> ownerViewVehicleColumn;
@@ -34,8 +44,10 @@ public class InsuranceDashboardController {
     @FXML private TableColumn<VehicleOwnerView, String> ownerViewInsuranceColumn;
 
     private ObservableList<InsuranceRecord> insuranceItems;
+    private ObservableList<InsuranceClaim> claimItems;
     private ObservableList<VehicleOwnerView> ownershipItems;
     private ObservableList<Vehicle> vehicleItems;
+    private ObservableList<Customer> customerItems;
     private VehicleSystemService vehicleSystemService;
     private boolean databaseConnected;
     private Runnable onDataChanged;
@@ -51,6 +63,14 @@ public class InsuranceDashboardController {
         insuranceEndColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getEndDate().toString()));
         insuranceStatusColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getInsuranceStatus()));
 
+        claimIdColumn.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getClaimId()));
+        claimCustomerColumn.setCellValueFactory(cell -> new SimpleStringProperty(resolveCustomerName(cell.getValue().getCustomerId())));
+        claimVehicleColumn.setCellValueFactory(cell -> new SimpleStringProperty(resolveVehicleName(cell.getValue().getVehicleId())));
+        claimDateColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getReportDate().toString()));
+        claimTypeColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getProblemType()));
+        claimDescriptionColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getDescription()));
+        claimStatusColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus()));
+
         ownerViewRegistrationColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getRegistrationNumber()));
         ownerViewVehicleColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getVehicleName()));
         ownerViewNameColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getOwnerName()));
@@ -61,28 +81,34 @@ public class InsuranceDashboardController {
 
     public void configure(
             ObservableList<InsuranceRecord> insuranceItems,
+            ObservableList<InsuranceClaim> claimItems,
             ObservableList<VehicleOwnerView> ownershipItems,
             ObservableList<Vehicle> vehicleItems,
+            ObservableList<Customer> customerItems,
             VehicleSystemService vehicleSystemService,
             boolean databaseConnected,
             Runnable onDataChanged,
             Consumer<String> statusCallback
     ) {
         this.insuranceItems = insuranceItems;
+        this.claimItems = claimItems;
         this.ownershipItems = ownershipItems;
         this.vehicleItems = vehicleItems;
+        this.customerItems = customerItems;
         this.vehicleSystemService = vehicleSystemService;
         this.databaseConnected = databaseConnected;
         this.onDataChanged = onDataChanged;
         this.statusCallback = statusCallback;
         insuranceTable.setItems(insuranceItems);
+        claimTable.setItems(claimItems);
         ownershipViewTable.setItems(ownershipItems);
     }
 
     @FXML
     private void handleAddInsurance() {
-        if (vehicleItems.isEmpty()) {
-            notifyChanged("Add a vehicle first");
+        Vehicle selectedVehicle = resolveSelectedVehicle();
+        if (selectedVehicle == null) {
+            notifyChanged("Select a customer vehicle to add under cover");
             return;
         }
         if (!databaseConnected) {
@@ -90,13 +116,39 @@ public class InsuranceDashboardController {
             return;
         }
         int nextId = insuranceItems.stream().mapToInt(InsuranceRecord::getInsuranceId).max().orElse(900) + 1;
-        InsuranceRecord record = new InsuranceRecord(nextId, vehicleItems.get(0).getVehicleId(), "Basotho Cover", "POL-" + nextId, LocalDate.now(), LocalDate.now().plusYears(1), "Active");
+        InsuranceRecord record = new InsuranceRecord(
+                nextId,
+                selectedVehicle.getVehicleId(),
+                "Basotho Cover",
+                "POL-" + nextId,
+                LocalDate.now(),
+                LocalDate.now().plusYears(1),
+                "Active"
+        );
         try {
             vehicleSystemService.createInsuranceRecord(record);
-            notifyChanged("Insurance record added to PostgreSQL");
+            notifyChanged("Customer vehicle added under active insurance cover");
         } catch (SQLException exception) {
             AlertHelper.showError("Insurance Save Failed", exception.getMessage());
         }
+    }
+
+    private Vehicle resolveSelectedVehicle() {
+        VehicleOwnerView selectedOwnerView = ownershipViewTable.getSelectionModel().getSelectedItem();
+        if (selectedOwnerView != null) {
+            return vehicleItems.stream()
+                    .filter(vehicle -> vehicle.getRegistrationNumber().equalsIgnoreCase(selectedOwnerView.getRegistrationNumber()))
+                    .findFirst()
+                    .orElse(null);
+        }
+        InsuranceRecord selectedInsurance = insuranceTable.getSelectionModel().getSelectedItem();
+        if (selectedInsurance != null) {
+            return vehicleItems.stream()
+                    .filter(vehicle -> vehicle.getVehicleId() == selectedInsurance.getVehicleId())
+                    .findFirst()
+                    .orElse(null);
+        }
+        return null;
     }
 
     @FXML
@@ -127,6 +179,34 @@ public class InsuranceDashboardController {
         }
     }
 
+    @FXML
+    private void handleReviewClaim() {
+        updateSelectedClaim("Under Review");
+    }
+
+    @FXML
+    private void handleCloseClaim() {
+        updateSelectedClaim("Closed");
+    }
+
+    private void updateSelectedClaim(String status) {
+        InsuranceClaim selected = claimTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            notifyChanged("Select a customer problem report first.");
+            return;
+        }
+        if (!databaseConnected) {
+            showDatabaseRequired();
+            return;
+        }
+        try {
+            vehicleSystemService.updateInsuranceClaimStatus(selected.getClaimId(), status);
+            notifyChanged("Insurance claim marked as " + status + ".");
+        } catch (SQLException exception) {
+            AlertHelper.showError("Claim Update Failed", exception.getMessage());
+        }
+    }
+
     private void notifyChanged(String message) {
         if (onDataChanged != null) {
             onDataChanged.run();
@@ -138,5 +218,27 @@ public class InsuranceDashboardController {
 
     private void showDatabaseRequired() {
         AlertHelper.showError("Database Required", "Connect to PostgreSQL before changing system records.");
+    }
+
+    private String resolveCustomerName(int customerId) {
+        if (customerItems == null) {
+            return "Customer " + customerId;
+        }
+        return customerItems.stream()
+                .filter(customer -> customer.getCustomerId() == customerId)
+                .map(Customer::getName)
+                .findFirst()
+                .orElse("Customer " + customerId);
+    }
+
+    private String resolveVehicleName(int vehicleId) {
+        if (vehicleItems == null) {
+            return "Vehicle " + vehicleId;
+        }
+        return vehicleItems.stream()
+                .filter(vehicle -> vehicle.getVehicleId() == vehicleId)
+                .map(vehicle -> vehicle.getRegistrationNumber() + " - " + vehicle.getDisplayName())
+                .findFirst()
+                .orElse("Vehicle " + vehicleId);
     }
 }

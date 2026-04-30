@@ -7,8 +7,10 @@ import com.example.groupassignment2.service.VehicleSystemService;
 import com.example.groupassignment2.util.AlertHelper;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -33,6 +35,8 @@ public class CustomerDashboardController {
     @FXML private TableColumn<Vehicle, String> customerVehicleModelColumn;
     @FXML private TableColumn<Vehicle, Number> customerVehicleYearColumn;
     @FXML private TextArea customerQueryInputArea;
+    @FXML private ComboBox<String> problemTypeComboBox;
+    @FXML private TextArea problemDescriptionArea;
     @FXML private TableView<CustomerQuery> customerResponseTable;
     @FXML private TableColumn<CustomerQuery, String> customerResponseDateColumn;
     @FXML private TableColumn<CustomerQuery, String> customerResponseQueryColumn;
@@ -65,6 +69,8 @@ public class CustomerDashboardController {
         customerResponseQueryColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getQueryText()));
         customerResponseTextColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getResponseText()));
         customerResponseStatusColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getStatus()));
+        problemTypeComboBox.setItems(FXCollections.observableArrayList("Accident", "Mechanical", "Theft", "Damage", "Other"));
+        problemTypeComboBox.getSelectionModel().select("Mechanical");
     }
 
     public void configure(
@@ -120,6 +126,35 @@ public class CustomerDashboardController {
             notifyChanged("Customer query submitted to PostgreSQL");
         } catch (SQLException exception) {
             AlertHelper.showError("Query Failed", exception.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleReportProblem() {
+        Vehicle selectedVehicle = customerVehicleTable.getSelectionModel().getSelectedItem();
+        if (selectedVehicle == null && customerVehicles != null && !customerVehicles.isEmpty()) {
+            selectedVehicle = customerVehicles.get(0);
+        }
+        String problemType = problemTypeComboBox.getSelectionModel().getSelectedItem();
+        String description = problemDescriptionArea.getText() == null ? "" : problemDescriptionArea.getText().trim();
+        if (currentCustomerId == null || selectedVehicle == null) {
+            notifyChanged("Select a vehicle before reporting a problem.");
+            return;
+        }
+        if (description.isBlank()) {
+            notifyChanged("State the problem before submitting the report.");
+            return;
+        }
+        if (!databaseConnected) {
+            showDatabaseRequired();
+            return;
+        }
+        try {
+            vehicleSystemService.reportCustomerProblem(currentCustomerId, selectedVehicle.getVehicleId(), problemType, description);
+            problemDescriptionArea.clear();
+            notifyChanged("The problem was sent to insurance" + ("Theft".equalsIgnoreCase(problemType) ? " and a police theft case was opened." : "."));
+        } catch (SQLException exception) {
+            AlertHelper.showError("Problem Report Failed", exception.getMessage());
         }
     }
 

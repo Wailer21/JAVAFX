@@ -57,6 +57,20 @@
                     <TableColumn fx:id="serviceCostColumn" text="Cost" prefWidth="120"/>
                 </columns>
             </TableView>
+            <HBox spacing="10">
+                <Label text="Customer Queries" styleClass="mini-heading"/>
+                <Button text="Respond" onAction="#handleRespondToQuery" styleClass="secondary-button"/>
+            </HBox>
+            <TableView fx:id="queryTable" prefHeight="190">
+                <columns>
+                    <TableColumn fx:id="queryIdColumn" text="Query ID" prefWidth="80"/>
+                    <TableColumn fx:id="queryCustomerColumn" text="Customer" prefWidth="180"/>
+                    <TableColumn fx:id="queryVehicleColumn" text="Vehicle" prefWidth="170"/>
+                    <TableColumn fx:id="queryDateColumn" text="Date" prefWidth="110"/>
+                    <TableColumn fx:id="queryTextColumn" text="Query" prefWidth="330"/>
+                    <TableColumn fx:id="queryStatusColumn" text="Status" prefWidth="110"/>
+                </columns>
+            </TableView>
         </VBox>
     </center>
 </BorderPane>

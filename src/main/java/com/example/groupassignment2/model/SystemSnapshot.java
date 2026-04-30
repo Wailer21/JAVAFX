@@ -9,6 +9,7 @@ public class SystemSnapshot {
     private final List<ServiceRecord> serviceRecords;
     private final List<Customer> customers;
     private final List<CustomerQuery> customerQueries;
+    private final List<InsuranceClaim> insuranceClaims;
     private final List<PoliceReport> policeReports;
     private final List<Violation> violations;
     private final List<VehicleOwnerView> vehicleOwnerViews;
@@ -22,6 +23,7 @@ public class SystemSnapshot {
             List<ServiceRecord> serviceRecords,
             List<Customer> customers,
             List<CustomerQuery> customerQueries,
+            List<InsuranceClaim> insuranceClaims,
             List<PoliceReport> policeReports,
             List<Violation> violations,
             List<VehicleOwnerView> vehicleOwnerViews,
@@ -33,6 +35,7 @@ public class SystemSnapshot {
         this.serviceRecords = serviceRecords;
         this.customers = customers;
         this.customerQueries = customerQueries;
+        this.insuranceClaims = insuranceClaims;
         this.policeReports = policeReports;
         this.violations = violations;
         this.vehicleOwnerViews = vehicleOwnerViews;
@@ -62,6 +65,10 @@ public class SystemSnapshot {
 
     public List<CustomerQuery> getCustomerQueries() {
         return customerQueries;
+    }
+
+    public List<InsuranceClaim> getInsuranceClaims() {
+        return insuranceClaims;
     }
 
     public List<PoliceReport> getPoliceReports() {
